@@ -1,0 +1,60 @@
+{
+  "prdId": "PRD-20260107-141409",
+  "title": "Image Search App",
+  "type": "New Feature",
+  "createdAt": "2026-01-07T14:14:09.460702800+00:00",
+
+  "execution": {
+    "timeout": 300,
+    "retries": 1,
+    "verbose": false,
+    "dryRun": false
+  },
+
+  "openCode": {
+    "model": "default",
+    "temperature": 0.7,
+    "maxTokens": 4000,
+    "timeout": 300
+  },
+
+  "testing": {
+    "framework": "auto",
+    "coverageThreshold": 80,
+    "runAutomated": true,
+    "runManual": true
+  },
+
+  "logging": {
+    "level": "info",
+    "format": "markdown",
+    "includeTimestamps": true,
+    "saveOutput": true
+  },
+
+  "git": {
+    "enabled": true,
+    "autoCommit": true,
+    "commitMessageFormat": "Complete: Image Search App (PRD: PRD-20260107-141409)",
+    "createBranch": false
+  },
+
+  "environment": {
+    "name": "development",
+    "variables": {},
+    "secrets": []
+  },
+
+  "dependencies": {
+    "check": true,
+    "failOnMissing": false,
+    "autoInstall": false
+  },
+
+  "validation": {
+    "checkSyntax": true,
+    "checkStyle": false,
+    "checkSecurity": true,
+    "failOnError": true
+  }
+}

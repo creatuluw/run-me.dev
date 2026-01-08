@@ -1,0 +1,523 @@
+# Ralph - Automated PRD Processing System
+
+> Ralph is an AI-powered development assistant that transforms human requirements into working code through structured interviews, template-based script generation, and automated execution with comprehensive logging. The system bridges the gap between natural language requirements and production-ready code by leveraging AI agents, template engines, and workflow orchestration.
+
+## System Overview
+
+Ralph is a development automation tool designed to systematically transform requirements into executable code through a repeatable, traceable process. The system embodies five core principles:
+
+1. **Interview-Driven Development**: Requirements are gathered through structured interactive interviews, ensuring complete understanding before code generation begins
+2. **Template-Based Generation**: All code is generated from vetted templates, ensuring consistency and reliability across all work
+3. **Atomic Work Units**: Each PRD (Product Requirements Document) represents one atomic unit of work with clear acceptance criteria
+4. **Traceability**: Every piece of work is fully traceable from interview transcript through execution logs to final code
+5. **Human-in-the-Loop Approval**: Critical decisions require human approval before proceeding to implementation
+
+The system is designed to scale development efforts while maintaining quality, traceability, and control over the development process. It enables teams to systematically produce working software through a well-defined, repeatable workflow.
+
+## The Ralph Loop: End-to-End Process
+
+The Ralph Loop is the complete workflow from initial requirement to implemented feature. This cycle is designed to be repeatable, traceable, and maintainable.
+
+### Phase 1: Interview and Requirement Gathering
+
+The loop begins when a user feeds `RUN-ME.md` to OpenCode. This file contains the instructions for the AI agent to conduct a structured interview:
+
+1. **Interactive Interview**: The AI asks 9 specific questions in sequence:
+   - Work type (New Feature, Refactor, Bugfix, Other)
+   - Descriptive title (under 10 words)
+   - Detailed description with context
+   - Acceptance criteria (the most critical part - specific, testable conditions)
+   - Priority level (1-5 scale, with 1 being highest)
+   - Dependencies on other work or systems
+   - Technologies, frameworks, and tools involved
+   - Constraints, risks, or special considerations
+   - Additional notes or context
+
+2. **Requirement Validation**: Each answer is validated and clarified if ambiguous. The AI ensures:
+   - Acceptance criteria are testable and verifiable
+   - Titles are descriptive and concise
+   - Dependencies are properly identified
+   - Technologies are specified with versions when important
+
+3. **Recap and Approval**: After all questions are answered, the AI presents a comprehensive summary including all collected information. The human reviewer must explicitly approve ("yes") before proceeding. This is the critical human-in-the-loop checkpoint.
+
+### Phase 2: PRD Creation and Generation
+
+Upon approval, the system enters the generation phase:
+
+1. **ID Generation**: Unique identifiers are generated using current timestamp:
+   - Interview ID: `INT-{YYYYMMDD-HHMMSS}`
+   - PRD ID: `PRD-{YYYYMMDD-HHMMSS}`
+
+2. **Interview Transcript Save**: The complete Q&A session is saved to `/interviews/<interview-id>.md`. This provides an audit trail of requirement gathering.
+
+3. **PRD Database Update**: The PRD data is appended to `/prd/prd.json` (never overwritten). This JSON database contains all PRDs with fields:
+   - id, type, title, description
+   - acceptanceCriteria (array of testable conditions)
+   - priority, dependencies, technologies, constraints, notes
+   - passes (boolean), interviewId, createdAt, status
+
+4. **Script Generation**: The AI reads templates from `/run/` directory and generates PRD-specific files in `/prd/runs/<prd-id>/`:
+   - `<prd-id>-run.ps1` - Main execution script (PowerShell)
+   - `<prd-id>-run.sh` - Main execution script (Bash)
+   - `<prd-id>-prompt.md` - OpenCode prompt with PRD-specific instructions
+   - `<prd-id>-config.json` - Configuration for this PRD
+   - `<prd-id>-test.ps1` - Automated test script based on acceptance criteria
+   - `<prd-id>-test.sh` - Bash version of test script
+   - `<prd-id>.json` - Copy of PRD data for reference
+
+   Templates use `{{PLACEHOLDER}}` syntax for variable substitution, enabling consistent script generation across all PRDs.
+
+5. **Log Initialization**: A log file is created at `/prd/logs/<prd-id>.md` with:
+   - Metadata (created date, interview ID, type, status, priority)
+   - Timeline section (initially contains creation event)
+   - Achievements, Issues, Status Changes, Execution History sections
+   - Notes section
+
+### Phase 3: Execution and Implementation
+
+The human reviewer manually executes the generated script when ready:
+
+1. **Script Execution**: User runs `<prd-id>-run.ps1` (or `.sh` for Bash) from `/prd/runs/<prd-id>/`. The script:
+   - Loads PRD data from the JSON file
+   - Reads configuration
+   - Invokes OpenCode with the generated prompt
+   - Monitors implementation progress
+   - Runs automated tests based on acceptance criteria
+   - Updates PRD status in the database
+   - Writes comprehensive logs to the log file
+   - Creates Git commit if configured
+
+2. **Real-Time Monitoring**: The script updates the log file incrementally, allowing users to monitor progress:
+   - Timeline entries track each milestone
+   - Achievements section records completed work
+   - Issues section captures problems and resolutions
+   - Status Changes section tracks status transitions (TODO → IN_PROGRESS → DONE/FAILED)
+   - Execution History contains detailed logs
+
+3. **Error Handling**: The script includes robust error handling:
+   - Try-catch blocks around critical operations
+   - Detailed error logging
+   - Automatic rollback on failure
+   - Status updates even during errors
+
+4. **Completion**: When all acceptance criteria are met:
+   - PRD status changes to "DONE"
+   - passes field set to true
+   - Final log entry records completion
+   - Summary provided to user
+
+### Phase 4: Verification and Iteration
+
+After execution completes:
+
+1. **Manual Verification**: User reviews:
+   - Generated code (using Git diff or similar)
+   - Log file for any issues
+   - Test results
+   - Implementation against acceptance criteria
+
+2. **Issue Resolution**: If problems are found:
+   - Fix manually
+   - Update PRD if criteria were unclear
+   - Create new PRD for fixes
+   - Or rerun execution script after fixes
+
+3. **Documentation Updates**: System maintains complete traceability:
+   - Interview transcripts remain in `/interviews/`
+   - Generated scripts remain in `/prd/runs/<prd-id>/`
+   - Log files remain in `/prd/logs/<prd-id>.md`
+   - PRD database in `/prd/prd.json` maintains history
+
+### Phase 5: Loop Continuation
+
+The user can immediately create another PRD by feeding `RUN-ME.md` to OpenCode again. The loop is designed for:
+- Continuous iteration and improvement
+- Building complex features through multiple PRDs
+- Maintaining complete audit trail
+- Scaling development across teams
+
+## Key Components
+
+### RUN-ME.md
+The entry point that triggers the Ralph workflow. Contains:
+- Interview questions and instructions for the AI agent
+- Approval workflow specification
+- PRD generation steps
+- Script generation guidelines
+- File creation instructions
+- Placeholder replacement rules
+
+### AI Agent (Interviewer & Generator)
+The intelligent component that:
+- Conducts interactive interviews
+- Generates PRDs from interview data
+- Creates execution scripts from templates
+- Implements code through OpenCode
+- Manages logging and status updates
+- Handles errors gracefully
+
+### PRD Database (`/prd/prd.json`)
+Central repository containing all work items. Key operations:
+- **Append Only**: New PRDs always appended, never overwritten
+- **Status Updates**: Only status and passes fields modified after creation
+- **Atomic Transactions**: All updates are atomic to prevent corruption
+- **Reference Linking**: Each PRD links to its interview transcript via interviewId field
+
+### Template System (`/run/`)
+Provides foundation for PRD-specific code generation. Structure:
+- `templates/` - PowerShell and Bash script templates
+- `prompts/` - OpenCode prompt templates by type
+- `configs/` - Configuration file templates
+- `examples/` - Reference implementations
+
+Templates use `{{PLACEHOLDER}}` syntax for variable substitution. Common placeholders:
+- `{{PRD_ID}}`, `{{TITLE}}`, `{{TYPE}}`, `{{PRIORITY}}`
+- `{{DESCRIPTION}}`, `{{ACCEPTANCE_CRITERIA}}`
+- `{{TECHNOLOGIES}}`, `{{DEPENDENCIES}}`, `{{CONSTRAINTS}}`, `{{NOTES}}`
+- `{{INTERVIEW_ID}}`
+
+### Execution Scripts
+Generated PowerShell/Bash scripts that:
+- Load PRD and configuration
+- Invoke OpenCode with generated prompts
+- Run automated tests
+- Update PRD status
+- Write comprehensive logs
+- Handle errors with try-catch blocks
+- Create Git commits if configured
+
+### Logging System (`/prd/logs/`)
+Provides complete traceability with markdown files containing:
+- Metadata (created, interview ID, type, status, priority)
+- Timeline (chronological events)
+- Achievements (completed milestones)
+- Issues (errors and resolutions)
+- Status Changes (status transitions)
+- Execution History (detailed logs)
+- Notes (important observations)
+
+### Interview Repository (`/interviews/`)
+Stores complete interview transcripts for:
+- Audit trail of requirement gathering
+- Reference during implementation
+- Learning and process improvement
+- Dispute resolution for ambiguous requirements
+
+## Directory Structure
+
+```
+/run-me.dev/
+├── RUN-ME.md              # Entry point - interview instructions
+├── README.md              # Project overview
+├── QUICKSTART.md          # Quick start guide
+├── llms.txt              # This file - LLM documentation
+├── docs/                 # Comprehensive documentation
+│   ├── ralph-architecture.md           # System design overview
+│   ├── ralph-architecture-lite.md       # Condensed architecture
+│   ├── ralph-operating-manual.md       # Complete usage guide
+│   ├── ralph-operating-manual-lite.md  # Condensed operating manual
+│   ├── prd-creation-guide.md          # PRD writing best practices
+│   ├── prd-creation-guide-lite.md     # Condensed PRD guide
+│   ├── troubleshooting-guide.md       # Detailed troubleshooting
+│   ├── troubleshooting-guide-lite.md  # Quick troubleshooting
+│   ├── template-fixes.md               # Template modifications
+│   └── folder-structure.md             # Directory structure reference
+├── prd/                  # PRD database and execution artifacts
+│   ├── prd.json          # Central PRD database (append-only)
+│   ├── runs/             # Generated execution scripts per PRD
+│   │   └── <prd-id>/     # PRD-specific folder
+│   │       ├── <prd-id>-run.ps1
+│   │       ├── <prd-id>-run.sh
+│   │       ├── <prd-id>-prompt.md
+│   │       ├── <prd-id>-config.json
+│   │       ├── <prd-id>-test.ps1
+│   │       ├── <prd-id>-test.sh
+│   │       └── <prd-id>.json
+│   └── logs/             # Execution logs per PRD
+│       └── <prd-id>.md   # Log file
+├── interviews/           # Interview transcripts
+│   └── <interview-id>.md # Complete Q&A session
+├── run/                  # Template repository
+│   ├── templates/        # Script templates
+│   ├── prompts/          # OpenCode prompt templates
+│   ├── configs/          # Configuration templates
+│   └── examples/         # Reference implementations
+└── tests/                # Test interviews and examples
+```
+
+## Maintaining Ralph
+
+### PRD Creation Best Practices
+
+**Write Small, Focused PRDs**:
+- Each PRD should take 30-60 minutes to implement
+- One clear purpose per PRD
+- Break large features into multiple PRDs
+- Use dependencies field to relate PRDs
+
+**Write Excellent Acceptance Criteria** (most critical aspect):
+- Make each step testable and verifiable
+- Include both happy path and error cases
+- Use specific values (e.g., "test/test123" not "valid credentials")
+- Write from user perspective, not implementation details
+- Limit to 3-7 criteria per PRD
+- Each criterion should be independently verifiable
+
+**Use Priorities Effectively**:
+- Priority 0: Setup/infrastructure (do first)
+- Priority 1: Core features/MVP (high)
+- Priority 2: Important features (medium-high)
+- Priority 3: Nice-to-have features (medium)
+- Priority 4-5: Future enhancements/deferrable (low)
+
+**Be Honest About Dependencies**:
+- List all dependencies accurately
+- Create dependent PRDs first
+- Reference PRD IDs correctly in dependencies field
+- Update dependencies if PRDs change
+
+### Execution and Monitoring
+
+**Before Execution**:
+- Review generated scripts for accuracy
+- Verify PRD data is correct
+- Check log file exists
+- Ensure sufficient disk space
+- Backup important data if needed
+
+**During Execution**:
+- Monitor progress in real-time using: `Get-Content prd\logs\<prd-id>.md -Wait -Tail 20`
+- Watch for errors in logs
+- Don't interrupt unless necessary
+- Let OpenCode complete its work
+- Verify tests are running
+
+**After Execution**:
+- Review log file completely
+- Verify PRD status is "DONE" and passes is true
+- Test manually against each acceptance criterion
+- Review generated code with Git diff
+- Commit changes if using Git
+
+### Template Maintenance
+
+Templates are located in `/run/` and can be customized:
+
+**To Modify Templates**:
+1. Edit template files in `/run/templates/`
+2. Use `{{PLACEHOLDER}}` syntax for variable substitution
+3. Update RUN-ME.md if collecting new data
+4. Test generation process with a sample PRD
+
+**To Add New PRD Types**:
+1. Define type in interview questions (RUN-ME.md)
+2. Create type-specific templates in `/run/templates/`
+3. Update script generation logic
+4. Create OpenCode prompts for new type
+
+**Common Template Placeholders**:
+- `{{PRD_ID}}` - PRD identifier
+- `{{TITLE}}` - Work title
+- `{{DESCRIPTION}}` - Detailed description
+- `{{TYPE}}` - Work type (feature/refactor/bugfix)
+- `{{ACCEPTANCE_CRITERIA}}` - Array of testable criteria
+- `{{PRIORITY}}` - Priority number
+- `{{TECHNOLOGIES}}` - Tech stack
+- `{{DEPENDENCIES}}` - Dependencies
+- `{{CONSTRAINTS}}` - Constraints
+- `{{NOTES}}` - Additional notes
+- `{{INTERVIEW_ID}}` - Interview reference
+
+### Troubleshooting
+
+**Common Issues**:
+
+1. **OpenCode Not Found**: Verify installation and PATH configuration
+2. **Script Execution Blocked**: Set execution policy: `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`
+3. **PRD Not Found in Database**: Check `/prd/prd.json` for PRD ID
+4. **Template Not Found**: Verify `/run/` directory structure
+5. **OpenCode Timeout**: Increase timeout in generated script
+6. **Tests Fail**: Check log file for details, review generated code, fix issues manually or update PRD
+7. **Git Commit Failed**: Check git status, verify changes exist
+8. **Interview Not Saved**: Verify `/interviews/` directory exists and has write permissions
+9. **Log File Not Updating**: Check for file locks, verify write permissions
+10. **PRD Status Not Updating**: Manually update status in `/prd/prd.json` if needed
+
+**Debugging**:
+- Enable verbose logging in execution scripts
+- Use PowerShell transcript to capture all output
+- Review interview transcripts for errors
+- Verify PRD JSON is valid
+- Check system requirements (PowerShell version, OpenCode installation, disk space)
+
+### Database Management
+
+**PRD Database (`/prd/prd.json`)**:
+- Always append new PRDs, never overwrite
+- Update only status and passes fields after creation
+- Maintain complete history
+- Use version control (Git) to track changes
+- Backup regularly
+
+**Listing PRDs**:
+```powershell
+Get-Content prd\prd.json | ConvertFrom-Json | Format-Table id, title, status, priority -AutoSize
+```
+
+**Updating PRD Status**:
+```powershell
+$prds = Get-Content prd\prd.json | ConvertFrom-Json
+$prd = $prds | Where-Object { $_.id -eq "<prd-id>" }
+$prd.status = "DONE"
+$prd.passes = $true
+$prds | ConvertTo-Json -Depth 10 | Out-File prd\prd.json -Encoding utf8
+```
+
+**Filtering PRDs**:
+```powershell
+# Incomplete PRDs
+Get-Content prd\prd.json | ConvertFrom-Json | Where-Object { $_.status -ne "DONE" }
+# Completed PRDs
+Get-Content prd\prd.json | ConvertFrom-Json | Where-Object { $_.status -eq "DONE" }
+# In-progress PRDs
+Get-Content prd\prd.json | ConvertFrom-Json | Where-Object { $_.status -eq "IN_PROGRESS" }
+```
+
+### Integration and Automation
+
+**CI/CD Integration**:
+Ralph can be integrated into CI/CD pipelines (Jenkins, GitHub Actions, etc.) for automated PRD execution. Scripts can be triggered on workflow_dispatch events and results verified automatically.
+
+**Parallel Execution**:
+Multiple PRDs can be executed in parallel in separate PowerShell windows, provided they don't have conflicting dependencies or modify the same files.
+
+**Scheduled Execution**:
+Use Windows Task Scheduler to schedule PRD execution for recurring maintenance tasks or automated workflows.
+
+### Security Best Practices
+
+**Input Validation**:
+- Sanitize user inputs during interview
+- Validate PRD JSON structure
+- Check file paths for traversal attacks
+- Verify template placeholders
+
+**Execution Safety**:
+- Run with minimal permissions
+- Validate generated scripts before execution
+- Monitor execution time
+- Limit system access
+- Use restricted environments
+
+**Data Protection**:
+- Backup `/prd/prd.json` regularly
+- Use atomic operations to prevent corruption
+- Protect interview transcripts
+- Secure log files
+- Encrypt sensitive data
+
+## Integration with OpenCode
+
+Ralph relies on OpenCode as the AI implementation engine. The integration points are:
+
+1. **Interview Phase**: RUN-ME.md is fed to OpenCode, which acts as the interviewer
+2. **Generation Phase**: OpenCode generates PRD data and scripts from templates
+3. **Execution Phase**: Generated scripts invoke OpenCode with PRD-specific prompts to implement the work
+4. **Testing Phase**: OpenCode generates and runs tests based on acceptance criteria
+
+The OpenCode prompts are generated from `/run/prompts/` templates and are tailored to each PRD type (feature, refactor, bugfix).
+
+## Key Design Patterns
+
+Ralph implements several software design patterns:
+
+1. **Template Method Pattern**: Script generation from templates with placeholders for customization
+2. **Repository Pattern**: PRD database as single source of truth with atomic operations
+3. **Observer Pattern**: Logging system where all components log events to a central observer
+4. **Builder Pattern**: Interview process with step-by-step question building and progressive information gathering
+5. **Strategy Pattern**: Type-specific execution where different strategies handle feature/refactor/bugfix work types
+
+## Extensibility
+
+**Adding New PRD Types**:
+1. Define type in interview questions (RUN-ME.md)
+2. Create type-specific templates in `/run/templates/`
+3. Update generator logic to handle new type
+4. Create OpenCode prompts in `/run/prompts/`
+
+**Custom Templates**:
+1. Place in `/run/templates/`
+2. Use placeholder syntax
+3. Add reference in generation logic
+4. Test generation process
+
+**Custom Log Formats**:
+1. Define new log sections
+2. Update log file creation logic
+3. Ensure backward compatibility
+4. Update documentation
+
+## Performance Considerations
+
+**Horizontal Scaling**:
+- Multiple PRDs can be executed in parallel
+- Each PRD has independent run folder and log file
+- No shared state between PRDs
+
+**Vertical Scaling**:
+- Large PRDs should be broken down into smaller PRDs
+- Use dependencies field to link related PRDs
+- Execute sequentially based on dependencies
+
+**Optimization**:
+- Template caching to reduce I/O operations
+- Incremental logging to avoid reloading entire log
+- Efficient JSON operations for PRD database
+
+## Summary
+
+Ralph is a comprehensive system for AI-powered development automation. By combining interview-driven requirements gathering, template-based code generation, automated execution, and comprehensive logging, Ralph transforms the development process from ad-hoc coding to systematic, traceable production of working software.
+
+The system's strength lies in its simplicity, extensibility, and focus on human-AI collaboration. Every component serves a clear purpose, every interaction is logged, and every piece of work is fully traceable from initial interview through final implementation.
+
+This architecture enables teams to scale development efforts while maintaining quality, traceability, and control over the development process.
+
+## Core Documentation
+
+- [RUN-ME.md](RUN-ME.md.md): Entry point - interview instructions and PRD generation workflow
+- [README.md](README.md.md): Project overview and quick start
+- [QUICKSTART.md](QUICKSTART.md.md): Quick reference for the Ralph Loop
+
+## Architecture and System Design
+
+- [Ralph Architecture - Full](docs/ralph-architecture.md.md): Comprehensive system design overview with diagrams, data flow, and design patterns
+- [Ralph Architecture - Lite](docs/ralph-architecture-lite.md.md): Condensed architecture guide for quick reference
+- [Ralph Operating Manual - Full](docs/ralph-operating-manual.md.md): Complete usage guide with step-by-step instructions for all phases
+- [Ralph Operating Manual - Lite](docs/ralph-operating-manual-lite.md.md): Quick reference for common operations
+
+## PRD Creation and Templates
+
+- [PRD Creation Guide - Full](docs/prd-creation-guide.md.md): Best practices for writing effective PRDs and acceptance criteria
+- [PRD Creation Guide - Lite](docs/prd-creation-guide-lite.md.md): Quick reference for PRD writing
+- [Run Folder Templates](run/README.md.md): Template repository structure and usage
+- [Template Fixes Guide](docs/template-fixes.md.md): How to modify and customize templates
+
+## Testing Automation
+
+- [Testing Automation Guide](docs/testing-automation/README.md.md): Comprehensive automated testing for web applications (npm test, typecheck, build, E2E)
+- [E2E Testing Integration Guide](docs/e2e-testing-integration.md.md): Comprehensive guide for automated end-to-end testing with Playwright
+- [E2E Testing Example](docs/e2e-testing-example.md.md): Complete example demonstrating the testing workflow
+
+## Troubleshooting and Support
+
+- [Troubleshooting Guide - Full](docs/troubleshooting-guide.md.md): Comprehensive troubleshooting with solutions for common issues
+- [Troubleshooting Guide - Lite](docs/troubleshooting-guide-lite.md.md): Quick troubleshooting reference
+- [Folder Structure Reference](docs/folder-structure.md.md): Complete directory structure explanation
+
+## Optional
+
+- [PRD Database Examples](prd/README.md.md): Examples of PRD data structures and queries
+- [Run Templates Reference](run/templates/README.md.md): Detailed template documentation
+- [Ralph Modules](run/modules/README.md.md): PowerShell modules for extended functionality (automated testing, E2E testing, etc.)
+- [Interview Examples](interviews/README.md.md): Example interview transcripts

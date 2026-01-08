@@ -1,0 +1,77 @@
+{
+  "prdId": "PRD-TEST-001",
+  "title": "Test PRD Verification",
+  "type": "New Feature",
+  "createdAt": "2025-01-15T10:00:00Z",
+
+  "execution": {
+    "timeout": 180,
+    "retries": 1,
+    "verbose": false,
+    "dryRun": false
+  },
+
+  "openCode": {
+    "model": "default",
+    "temperature": 0.7,
+    "maxTokens": 4000,
+    "timeout": 180
+  },
+
+  "testing": {
+    "framework": "auto",
+    "coverageThreshold": 80,
+    "runAutomated": true,
+    "runManual": true
+  },
+
+  "playwright": {
+    "enabled": true,
+    "baseUrl": "http://localhost:3000",
+    "headless": true,
+    "timeout": 30000,
+    "retries": 2,
+    "browsers": ["chromium", "firefox", "webkit"],
+    "maxRetries": 5,
+    "retryDelay": 30,
+    "generateTests": true,
+    "testOutputDir": "tests",
+    "reportFormat": ["html", "json", "list"],
+    "screenshots": "only-on-failure",
+    "video": "retain-on-failure",
+    "trace": "on-first-retry"
+  },
+
+  "logging": {
+    "level": "info",
+    "format": "markdown",
+    "includeTimestamps": true,
+    "saveOutput": true
+  },
+
+  "git": {
+    "enabled": true,
+    "autoCommit": true,
+    "commitMessageFormat": "Complete: Test PRD Verification (PRD: PRD-TEST-001)",
+    "createBranch": false
+  },
+
+  "environment": {
+    "name": "development",
+    "variables": {},
+    "secrets": []
+  },
+
+  "dependencies": {
+    "check": true,
+    "failOnMissing": false,
+    "autoInstall": false
+  },
+
+  "validation": {
+    "checkSyntax": true,
+    "checkStyle": false,
+    "checkSecurity": true,
+    "failOnError": true
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "PRD-TEST-001",
+  "type": "New Feature",
+  "title": "Test PRD Verification",
+  "description": "A simple test PRD to verify that the Ralph system can generate and execute PRDs correctly. This involves creating a simple hello world script and verifying it runs successfully.",
+  "acceptanceCriteria": [
+    "Create a simple hello.js script that logs 'Hello, World!'",
+    "Run the script and verify it outputs the expected message",
+    "Create a test that validates the script execution",
+    "Document the process in the log file"
+  ],
+  "priority": 1,
+  "dependencies": null,
+  "technologies": "JavaScript, Node.js",
+  "constraints": "Script must be simple and self-contained",
+  "notes": "This is a test PRD to validate the Ralph system workflow",
+  "passes": false,
+  "interviewId": "INT-TEST-001",
+  "createdAt": "2025-01-15T10:00:00Z",
+  "status": "TODO"
+}
